@@ -2,12 +2,30 @@ import { NextResponse } from "next/server";
 import { eventStore } from "@/lib/services/event-service";
 import { computeRemainingSeconds } from "@/lib/timer";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   const event = eventStore.getEvent();
   const remainingSeconds = computeRemainingSeconds(event.stateEndsAt, event.pausedAt);
 
   // Strictly PII-free leaderboard (no phone, no SAP IDs)
   const fullLeaderboard = eventStore.getLeaderboard(false);
+
+  // Submissions progress metrics
+  const m1SubmittedCount = fullLeaderboard.filter((t) => t.hasSubmittedM1).length;
+  const m2SubmittedCount = fullLeaderboard.filter((t) => t.hasSubmittedM2).length;
+
+  // Safe team summaries for display ticker and progress indicators
+  const teamsSummary = fullLeaderboard.map((t) => ({
+    id: t.id,
+    name: t.name,
+    code: t.code,
+    status: t.status,
+    hasSubmittedM1: t.hasSubmittedM1,
+    hasSubmittedM2: t.hasSubmittedM2,
+    totalScore: t.totalScore,
+    rank: t.rank,
+  }));
 
   // Top 5 or finalists depending on configuration
   const topTeams = fullLeaderboard.slice(0, 5).map((t) => ({
@@ -31,6 +49,15 @@ export async function GET() {
     judgeBonus: f.judgeBonus,
   }));
 
+  // Total planned duration in seconds for the active state
+  let totalDurationSeconds = 0;
+  if (event.stateStartedAt && event.stateEndsAt) {
+    totalDurationSeconds = Math.max(
+      0,
+      Math.floor((new Date(event.stateEndsAt).getTime() - new Date(event.stateStartedAt).getTime()) / 1000)
+    );
+  }
+
   return NextResponse.json({
     event: {
       name: event.name,
@@ -39,8 +66,12 @@ export async function GET() {
       stateStartedAt: event.stateStartedAt,
       stateEndsAt: event.stateEndsAt,
       remainingSeconds,
+      totalDurationSeconds,
       connectedTeamCount: fullLeaderboard.length,
+      m1SubmittedCount,
+      m2SubmittedCount,
     },
+    teams: teamsSummary,
     topTeams,
     finalists,
   });
