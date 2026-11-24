@@ -18,6 +18,7 @@ import {
   Lock,
   LogOut,
   RefreshCw,
+  Upload,
 } from "lucide-react";
 import { Header } from "@/components/shared/Header";
 
@@ -229,6 +230,38 @@ export default function AdminPage() {
     setAuthenticated(false);
   };
 
+  const handleRestoreBackup = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!confirm("Are you sure you want to restore state from this backup file? Current state will be replaced.")) {
+      e.target.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      try {
+        const json = JSON.parse(evt.target?.result as string);
+        const res = await authFetch("/api/admin/backup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(json),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          setActionMessage("Backup restored successfully!");
+          fetchAdminData();
+        } else {
+          alert(data.error || "Failed to restore backup");
+        }
+      } catch (err: any) {
+        alert("Invalid JSON backup file: " + err.message);
+      } finally {
+        e.target.value = "";
+      }
+    };
+    reader.readAsText(file);
+  };
+
   if (!authenticated) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#0B0F17] px-4">
@@ -304,6 +337,23 @@ export default function AdminPage() {
               <Download className="w-3.5 h-3.5" />
               <span>Export CSV</span>
             </a>
+            <a
+              href="/api/admin/backup"
+              download
+              className="px-3 py-1.5 rounded bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 border border-blue-500/40 text-xs font-mono flex items-center space-x-1.5 transition"
+              title="Download full JSON state backup"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Backup</span>
+            </a>
+            <label
+              className="px-3 py-1.5 rounded bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 text-xs font-mono flex items-center space-x-1.5 transition cursor-pointer"
+              title="Restore state from backup JSON"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              <span>Restore</span>
+              <input type="file" accept=".json" onChange={handleRestoreBackup} className="hidden" />
+            </label>
             <button
               onClick={handleResetEvent}
               disabled={loading}

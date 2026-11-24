@@ -7,6 +7,8 @@ import { scoreM1, M1ScoreBreakdown } from "@/lib/scoring/m1-scorer";
 import { scoreM2, M2ScoreBreakdown } from "@/lib/scoring/m2-scorer";
 import { generateM2Payload, M2IncidentPayload } from "@/lib/scoring/m2-payload";
 import { eventBus } from "@/lib/realtime/event-bus";
+import { persistStateToDisk, loadStateFromDisk, appendWalEntry } from "@/lib/services/persistence";
+import { syncStateToPostgres } from "@/db/sync";
 
 export interface ParticipantData {
   name: string;
@@ -76,8 +78,8 @@ export interface EventRecord {
   createdAt: Date;
 }
 
-// Global in-memory state container (syncs with DB when configured)
-class EventStore {
+// Global in-memory state container backed by durable snapshot WAL & optional Postgres sync
+export class EventStore {
   private event: EventRecord;
   private teams: Map<string, TeamRecord> = new Map(); // id -> team
   private codeIndex: Map<string, string> = new Map(); // code -> id
@@ -97,6 +99,99 @@ class EventStore {
       },
       createdAt: new Date(),
     };
+
+    if (process.env.NODE_ENV !== "test") {
+      this.loadSnapshot();
+    }
+  }
+
+  private loadSnapshot(): void {
+    const snapshot = loadStateFromDisk();
+    if (!snapshot || !snapshot.event) return;
+
+    try {
+      this.event = {
+        ...snapshot.event,
+        stateStartedAt: snapshot.event.stateStartedAt ? new Date(snapshot.event.stateStartedAt) : null,
+        stateEndsAt: snapshot.event.stateEndsAt ? new Date(snapshot.event.stateEndsAt) : null,
+        pausedAt: snapshot.event.pausedAt ? new Date(snapshot.event.pausedAt) : null,
+        createdAt: snapshot.event.createdAt ? new Date(snapshot.event.createdAt) : new Date(),
+      };
+
+      this.teams.clear();
+      this.codeIndex.clear();
+      this.sessionIndex.clear();
+
+      if (Array.isArray(snapshot.teams)) {
+        for (const t of snapshot.teams) {
+          const restoredTeam: TeamRecord = {
+            ...t,
+            createdAt: new Date(t.createdAt),
+            sessions: (t.sessions || []).map((s: any) => ({
+              ...s,
+              lastSeenAt: new Date(s.lastSeenAt),
+            })),
+            m1Submission: t.m1Submission
+              ? {
+                  ...t.m1Submission,
+                  submittedAt: new Date(t.m1Submission.submittedAt),
+                }
+              : undefined,
+            m1Hints: (t.m1Hints || []).map((h: any) => ({
+              ...h,
+              usedAt: new Date(h.usedAt),
+            })),
+            m2Submission: t.m2Submission
+              ? {
+                  ...t.m2Submission,
+                  submittedAt: new Date(t.m2Submission.submittedAt),
+                }
+              : undefined,
+            m2Hints: (t.m2Hints || []).map((h: any) => ({
+              ...h,
+              usedAt: new Date(h.usedAt),
+            })),
+            judgeBonus: t.judgeBonus
+              ? {
+                  ...t.judgeBonus,
+                  awardedAt: new Date(t.judgeBonus.awardedAt),
+                }
+              : undefined,
+            scoreOverrides: (t.scoreOverrides || []).map((o: any) => ({
+              ...o,
+              createdAt: new Date(o.createdAt),
+            })),
+          };
+
+          this.teams.set(restoredTeam.id, restoredTeam);
+          this.codeIndex.set(restoredTeam.code, restoredTeam.id);
+          for (const s of restoredTeam.sessions) {
+            this.sessionIndex.set(s.tokenHash, restoredTeam.id);
+          }
+        }
+      }
+      console.log(`[EventStore] Restored ${this.teams.size} teams and event state (${this.event.state}) from persistent store.`);
+    } catch (err) {
+      console.error("[EventStore] Error hydrating snapshot:", err);
+    }
+  }
+
+  private persist(actionType?: string, payload?: any): void {
+    if (process.env.NODE_ENV === "test") return;
+
+    const teamsList = Array.from(this.teams.values());
+    persistStateToDisk({
+      version: 1,
+      savedAt: new Date().toISOString(),
+      event: this.event,
+      teams: teamsList,
+    });
+
+    if (actionType) {
+      appendWalEntry(actionType, payload);
+    }
+
+    syncStateToPostgres(this.event, teamsList).catch(() => {});
   }
 
   resetEvent(clearTeams = false): void {
@@ -133,6 +228,8 @@ class EventStore {
         team.scoreOverrides = [];
       });
     }
+
+    this.persist("event.reset", { clearTeams });
 
     eventBus.publish("event.state.changed", {
       state: "REGISTRATION",
@@ -185,6 +282,12 @@ class EventStore {
       });
     }
 
+    this.persist("event.state.changed", {
+      state: this.event.state,
+      stateStartedAt: this.event.stateStartedAt,
+      stateEndsAt: this.event.stateEndsAt,
+    });
+
     eventBus.publish("event.state.changed", {
       state: this.event.state,
       stateStartedAt: this.event.stateStartedAt,
@@ -199,6 +302,8 @@ class EventStore {
     this.event.pausedAt = new Date();
     this.event.previousState = this.event.state;
     this.event.state = "PAUSED";
+
+    this.persist("event.paused", { pausedAt: this.event.pausedAt });
 
     eventBus.publish("event.state.changed", {
       state: "PAUSED",
@@ -219,6 +324,11 @@ class EventStore {
     this.event.state = this.event.previousState;
     this.event.pausedAt = null;
 
+    this.persist("event.resumed", {
+      state: this.event.state,
+      stateEndsAt: this.event.stateEndsAt,
+    });
+
     eventBus.publish("event.state.changed", {
       state: this.event.state,
       stateEndsAt: this.event.stateEndsAt,
@@ -229,6 +339,7 @@ class EventStore {
   extendTimer(additionalMinutes: number): boolean {
     if (!this.event.stateEndsAt) return false;
     this.event.stateEndsAt = new Date(this.event.stateEndsAt.getTime() + additionalMinutes * 60 * 1000);
+    this.persist("event.timer.extended", { stateEndsAt: this.event.stateEndsAt });
     eventBus.publish("event.timer.changed", { stateEndsAt: this.event.stateEndsAt });
     return true;
   }
@@ -240,7 +351,6 @@ class EventStore {
     participants: ParticipantData[];
     creationMethod?: "self" | "admin";
   }): { team: TeamRecord; sessionToken: string } {
-    // Generate unique team code
     let code = generateTeamCode();
     while (this.codeIndex.has(code)) {
       code = generateTeamCode();
@@ -271,6 +381,8 @@ class EventStore {
     this.codeIndex.set(code, teamId);
     this.sessionIndex.set(tokenHash, teamId);
 
+    this.persist("team.created", { teamId, code, name: teamRecord.name });
+
     eventBus.publish("team.presence.changed", { teamCount: this.teams.size });
 
     return { team: teamRecord, sessionToken };
@@ -293,6 +405,8 @@ class EventStore {
       lastSeenAt: new Date(),
     });
     this.sessionIndex.set(tokenHash, teamId);
+
+    this.persist("team.joined", { teamId, deviceLabel });
 
     return { team, sessionToken };
   }
@@ -326,6 +440,7 @@ class EventStore {
     if (!team || team.m1Submission) return false;
     team.m1Draft = graph;
     team.m1DraftRevision = revision;
+    this.persist("m1.draft.saved", { teamId, revision });
     return true;
   }
 
@@ -342,6 +457,8 @@ class EventStore {
       if (team.m2Hints.some((h) => h.key === hintKey)) return true;
       team.m2Hints.push({ key: hintKey, penalty, usedAt: new Date() });
     }
+
+    this.persist("hint.requested", { teamId, missionKey, hintKey });
     return true;
   }
 
@@ -350,7 +467,6 @@ class EventStore {
     if (!team) return { success: false, error: "Team not found" };
     if (team.m1Submission) return { success: true, score: team.m1Submission.score }; // Idempotent
 
-    // Check timer window
     const valid = isMissionActive(this.event.state, "MISSION_1", this.event.stateEndsAt, this.event.pausedAt);
     if (!valid && this.event.state !== "M1_LOCKED") {
       return { success: false, error: "Mission 1 is not accepting submissions" };
@@ -368,6 +484,8 @@ class EventStore {
 
     // Pre-generate M2 payload for this team
     team.m2Payload = generateM2Payload(score.traits);
+
+    this.persist("m1.submitted", { teamId, finalScore: score.finalScore });
 
     eventBus.publish("mission.submission.count", { mission: "m1" });
     return { success: true, score };
@@ -402,6 +520,8 @@ class EventStore {
       submittedAt: new Date(),
       score,
     };
+
+    this.persist("m2.submitted", { teamId, finalScore: score.finalScore });
 
     eventBus.publish("mission.submission.count", { mission: "m2" });
     eventBus.publish("leaderboard.updated", {});
@@ -444,11 +564,6 @@ class EventStore {
       return base;
     });
 
-    // Deterministic Sorting & Tie-Breakers:
-    // 1. Total score desc
-    // 2. Higher Mission 2 score desc
-    // 3. Fewer hint penalty points asc
-    // 4. Earlier valid Mission 2 submission asc
     list.sort((a, b) => {
       if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
       if (b.m2Score !== a.m2Score) return b.m2Score - a.m2Score;
@@ -459,7 +574,11 @@ class EventStore {
       return 0;
     });
 
-    return list.map((item, index) => ({ rank: index + 1, ...item }));
+    return list.map((item, idx) => ({
+      ...item,
+      rank: idx + 1,
+      isFinalist: idx < (this.event.config.maxFinalists || 3),
+    }));
   }
 
   getFinalists(count = 3): any[] {
@@ -470,13 +589,14 @@ class EventStore {
   awardJudgeBonus(teamId: string, judgeId: string, bonus: number, rubric: any): boolean {
     const team = this.teams.get(teamId);
     if (!team) return false;
-    const clampedBonus = Math.max(0, Math.min(5, bonus));
+    const clampedBonus = Math.min(5, Math.max(0, bonus));
     team.judgeBonus = {
       bonus: clampedBonus,
       judgeId,
       rubric,
       awardedAt: new Date(),
     };
+    this.persist("judge.bonus.awarded", { teamId, bonus: clampedBonus });
     eventBus.publish("leaderboard.updated", {});
     return true;
   }
@@ -490,6 +610,7 @@ class EventStore {
       adminId,
       createdAt: new Date(),
     });
+    this.persist("score.override.added", { teamId, delta, reason });
     eventBus.publish("leaderboard.updated", {});
     return true;
   }
@@ -498,6 +619,7 @@ class EventStore {
     const team = this.teams.get(teamId);
     if (!team) return false;
     team.status = "disqualified";
+    this.persist("team.disqualified", { teamId, reason });
     eventBus.publish("audit.event", {
       type: "team.disqualified",
       teamId,
@@ -512,6 +634,7 @@ class EventStore {
     const team = this.teams.get(teamId);
     if (!team || team.status !== "disqualified") return false;
     team.status = "active";
+    this.persist("team.restored", { teamId, reason });
     eventBus.publish("audit.event", {
       type: "team.restored",
       teamId,
@@ -521,6 +644,28 @@ class EventStore {
     });
     return true;
   }
+
+  exportStateJson(): any {
+    return {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      event: this.event,
+      teams: Array.from(this.teams.values()),
+    };
+  }
+
+  importStateJson(snapshot: any): boolean {
+    if (!snapshot || !snapshot.event) return false;
+    persistStateToDisk(snapshot);
+    this.loadSnapshot();
+    eventBus.publish("event.state.changed", {
+      state: this.event.state,
+      stateStartedAt: this.event.stateStartedAt,
+      stateEndsAt: this.event.stateEndsAt,
+    });
+    eventBus.publish("leaderboard.updated", {});
+    return true;
+  }
 }
 
 // Global singleton event service (survives Next.js module reloads and route chunk evaluations)
@@ -528,7 +673,6 @@ const globalForEventStore = globalThis as unknown as {
   eventStore: EventStore | undefined;
 };
 
-// If an older instance without newly added methods is stored in globalThis, re-instantiate or patch prototype
 if (globalForEventStore.eventStore && typeof (globalForEventStore.eventStore as any).resetEvent !== "function") {
   Object.setPrototypeOf(globalForEventStore.eventStore, EventStore.prototype);
 }
