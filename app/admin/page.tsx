@@ -19,8 +19,10 @@ import {
   LogOut,
   RefreshCw,
   Upload,
+  UserPlus,
 } from "lucide-react";
 import { Header } from "@/components/shared/Header";
+import { BulkRegistrationModal } from "@/components/admin/BulkRegistrationModal";
 
 export default function AdminPage() {
   const [authenticated, setAuthenticated] = useState(false);
@@ -37,6 +39,9 @@ export default function AdminPage() {
   const [selectedTeamForOverride, setSelectedTeamForOverride] = useState<any | null>(null);
   const [overrideDelta, setOverrideDelta] = useState(0);
   const [overrideReason, setOverrideReason] = useState("");
+
+  // Bulk registration state
+  const [showBulkModal, setShowBulkModal] = useState(false);
 
   const fetchAdminData = async () => {
     try {
@@ -322,6 +327,14 @@ export default function AdminPage() {
           </div>
 
           <div className="flex items-center space-x-3">
+            <button
+              onClick={() => setShowBulkModal(true)}
+              className="px-3.5 py-1.5 rounded bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs font-mono flex items-center space-x-1.5 shadow-lg shadow-emerald-500/20 transition"
+              title="Bulk register teams from spreadsheet or auto-generate"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>Bulk Register Teams</span>
+            </button>
             <button
               onClick={runSimulation}
               disabled={loading}
@@ -634,6 +647,15 @@ export default function AdminPage() {
             </div>
           </div>
         )}
+
+        {/* Bulk Team Registration Modal */}
+        <BulkRegistrationModal
+          isOpen={showBulkModal}
+          onClose={() => setShowBulkModal(false)}
+          onSuccess={fetchAdminData}
+          authFetch={authFetch}
+          setActionMessage={setActionMessage}
+        />
       </main>
     </div>
   );

@@ -79,6 +79,76 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, message: "Team restored to active" });
     }
 
+    if (action === "bulk_create") {
+      const inputTeams = body.teams;
+      if (!Array.isArray(inputTeams) || inputTeams.length === 0) {
+        return NextResponse.json({ error: "teams array is required" }, { status: 400 });
+      }
+
+      const createdList = [];
+      for (const t of inputTeams) {
+        if (!t.name || !t.name.trim()) continue;
+        const contactPhone = (t.contactPhone || "+91 0000000000").trim();
+        const participants =
+          Array.isArray(t.participants) && t.participants.length > 0
+            ? t.participants
+            : [{ name: "Team Captain", sapId: "TBD", year: "3", batch: "A", isContact: true }];
+
+        const { team, sessionToken } = eventStore.createTeam({
+          name: t.name.trim(),
+          contactPhone,
+          participants,
+          creationMethod: "admin",
+        });
+
+        createdList.push({
+          id: team.id,
+          name: team.name,
+          code: team.code,
+          contactPhone: team.contactPhone,
+          participants: team.participants,
+          sessionToken,
+        });
+      }
+
+      return NextResponse.json({
+        success: true,
+        message: `Successfully registered ${createdList.length} teams.`,
+        teams: createdList,
+      });
+    }
+
+    if (action === "quick_generate") {
+      const count = Math.min(100, Math.max(1, parseInt(body.count, 10) || 10));
+      const prefix = (body.prefix || "Team").trim();
+
+      const createdList = [];
+      for (let i = 1; i <= count; i++) {
+        const teamName = `${prefix} ${i.toString().padStart(2, "0")}`;
+        const { team, sessionToken } = eventStore.createTeam({
+          name: teamName,
+          contactPhone: "+91 0000000000",
+          participants: [
+            { name: "Participant 1", sapId: "TBD", year: "3", batch: "A", isContact: true },
+          ],
+          creationMethod: "admin",
+        });
+
+        createdList.push({
+          id: team.id,
+          name: team.name,
+          code: team.code,
+          sessionToken,
+        });
+      }
+
+      return NextResponse.json({
+        success: true,
+        message: `Generated ${createdList.length} pre-created teams.`,
+        teams: createdList,
+      });
+    }
+
     return NextResponse.json({ error: "Unsupported action" }, { status: 400 });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Operation failed" }, { status: 500 });
