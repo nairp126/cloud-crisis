@@ -4,7 +4,8 @@ const next = require("next");
 
 const dev = process.env.NODE_ENV !== "production";
 const hostname = "0.0.0.0";
-const port = parseInt(process.env.PORT, 10) || 3000;
+// Elastic Beanstalk NGINX on Amazon Linux 2023 defaults to proxying to port 5000
+const port = parseInt(process.env.PORT, 10) || 5000;
 const app = next({ dev, hostname, port });
 const handle = app.getRequestHandler();
 
@@ -20,10 +21,10 @@ app.prepare().then(() => {
     }
   })
     .once("error", (err) => {
-      console.error(err);
+      console.error("Server error:", err);
       process.exit(1);
     })
-    .listen(port, () => {
-      console.log(`> Cloud Crisis server listening on port ${port}`);
+    .listen(port, hostname, () => {
+      console.log(`> Cloud Crisis server listening on http://${hostname}:${port}`);
     });
 });
