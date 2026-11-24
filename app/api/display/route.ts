@@ -1,0 +1,47 @@
+import { NextResponse } from "next/server";
+import { eventStore } from "@/lib/services/event-service";
+import { computeRemainingSeconds } from "@/lib/timer";
+
+export async function GET() {
+  const event = eventStore.getEvent();
+  const remainingSeconds = computeRemainingSeconds(event.stateEndsAt, event.pausedAt);
+
+  // Strictly PII-free leaderboard (no phone, no SAP IDs)
+  const fullLeaderboard = eventStore.getLeaderboard(false);
+
+  // Top 5 or finalists depending on configuration
+  const topTeams = fullLeaderboard.slice(0, 5).map((t) => ({
+    rank: t.rank,
+    id: t.id,
+    name: t.name,
+    code: t.code,
+    totalScore: t.totalScore,
+    m1Score: t.m1Score,
+    m2Score: t.m2Score,
+    judgeBonus: t.judgeBonus,
+  }));
+
+  const finalists = eventStore.getFinalists(3).map((f) => ({
+    rank: f.rank,
+    name: f.name,
+    code: f.code,
+    totalScore: f.totalScore,
+    m1Score: f.m1Score,
+    m2Score: f.m2Score,
+    judgeBonus: f.judgeBonus,
+  }));
+
+  return NextResponse.json({
+    event: {
+      name: event.name,
+      state: event.state,
+      isPaused: event.state === "PAUSED",
+      stateStartedAt: event.stateStartedAt,
+      stateEndsAt: event.stateEndsAt,
+      remainingSeconds,
+      connectedTeamCount: fullLeaderboard.length,
+    },
+    topTeams,
+    finalists,
+  });
+}

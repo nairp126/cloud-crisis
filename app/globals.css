@@ -1,0 +1,50 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #0b0f17;
+  --foreground: #f3f4f6;
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: var(--font-ember), system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Custom terminal scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0f141d;
+}
+::-webkit-scrollbar-thumb {
+  background: #2d3748;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #4a5568;
+}
+
+/* React Flow Dark Styling */
+.react-flow__pane {
+  background: #0b0f17 !important;
+}
+.react-flow__edge-path {
+  stroke: #3b82f6 !important;
+  stroke-width: 2.5px !important;
+}
+.react-flow__connection-path {
+  stroke: #10b981 !important;
+  stroke-width: 2px !important;
+}
+.react-flow__handle {
+  background: #10b981 !important;
+  width: 10px !important;
+  height: 10px !important;
+  border: 2px solid #0b0f17 !important;
+}
