@@ -111,15 +111,16 @@ export function BulkRegistrationModal({
       startIndex = 1;
     }
 
-    const teams: ParsedTeam[] = [];
+    const teamMap = new Map<string, ParsedTeam>();
 
     for (let i = startIndex; i < lines.length; i++) {
       const cols = lines[i];
       if (!cols[0]) continue; // Skip empty row
 
-      const teamName = cols[0];
-      const secondCol = cols[1] || "";
+      const firstVal = cols[0].trim();
+      const secondCol = (cols[1] || "").trim();
       const isSecondColPhone = secondCol.match(/^[+\d\s-()]+$/) && secondCol.replace(/\D/g, "").length >= 7;
+      const teamName = firstVal;
       const contactPhone = isSecondColPhone ? secondCol : "+91 0000000000";
 
       const participants: Participant[] = [];
@@ -131,24 +132,24 @@ export function BulkRegistrationModal({
 
       if (has4ColFormat) {
         for (let c = 0; c < dataCols.length; c += 4) {
-          const name = dataCols[c];
+          const name = dataCols[c]?.trim();
           if (!name) continue;
           participants.push({
             name,
-            sapId: dataCols[c + 1] || "TBD",
-            year: dataCols[c + 2] || "3",
-            batch: dataCols[c + 3] || "A",
+            sapId: dataCols[c + 1]?.trim() || "TBD",
+            year: dataCols[c + 2]?.trim() || "3",
+            batch: dataCols[c + 3]?.trim() || "A",
             isContact: participants.length === 0,
           });
         }
       } else {
         // Assume 2-column format (Name, SAP) or 1-column (Name)
         for (let c = 0; c < dataCols.length; c += 2) {
-          const name = dataCols[c];
+          const name = dataCols[c]?.trim();
           if (!name) continue;
           participants.push({
             name,
-            sapId: dataCols[c + 1] || "TBD",
+            sapId: dataCols[c + 1]?.trim() || "TBD",
             year: "3",
             batch: "A",
             isContact: participants.length === 0,
@@ -156,17 +157,37 @@ export function BulkRegistrationModal({
         }
       }
 
-      teams.push({
-        name: teamName,
-        contactPhone,
-        participants:
-          participants.length > 0
-            ? participants
-            : [{ name: "Team Captain", sapId: "TBD", year: "3", batch: "A", isContact: true }],
-      });
+      // If no member data was found in dataCols, use the first/second column as the member
+      const finalParticipants =
+        participants.length > 0
+          ? participants
+          : [{ name: isSecondColPhone ? teamName : (cols[1]?.trim() || teamName), sapId: "TBD", year: "3", batch: "A", isContact: true }];
+
+      const teamKey = teamName.toLowerCase();
+      if (teamMap.has(teamKey)) {
+        // Multiple rows with the same team name (e.g. 1 member per row from Google Form)
+        const existing = teamMap.get(teamKey)!;
+        for (const p of finalParticipants) {
+          if (
+            existing.participants.length < 4 &&
+            !existing.participants.some((ep) => ep.name.toLowerCase() === p.name.toLowerCase())
+          ) {
+            existing.participants.push({ ...p, isContact: false });
+          }
+        }
+        if (existing.contactPhone === "+91 0000000000" && contactPhone !== "+91 0000000000") {
+          existing.contactPhone = contactPhone;
+        }
+      } else {
+        teamMap.set(teamKey, {
+          name: teamName,
+          contactPhone,
+          participants: finalParticipants,
+        });
+      }
     }
 
-    return teams;
+    return Array.from(teamMap.values());
   };
 
   // Handle file selection
