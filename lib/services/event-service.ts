@@ -337,11 +337,33 @@ export class EventStore {
   }
 
   extendTimer(additionalMinutes: number): boolean {
-    if (!this.event.stateEndsAt) return false;
-    this.event.stateEndsAt = new Date(this.event.stateEndsAt.getTime() + additionalMinutes * 60 * 1000);
-    this.persist("event.timer.extended", { stateEndsAt: this.event.stateEndsAt });
+    return this.adjustTimer(additionalMinutes).success;
+  }
+
+  adjustTimer(deltaMinutes: number): { success: boolean; stateEndsAt: Date | null; remainingSeconds: number } {
+    if (!this.event.stateEndsAt) return { success: false, stateEndsAt: null, remainingSeconds: 0 };
+    const now = Date.now();
+    let newEndsAtMs = this.event.stateEndsAt.getTime() + deltaMinutes * 60 * 1000;
+    // Clamping: give at least 5 seconds grace if reducing past current time
+    if (newEndsAtMs < now + 5000) {
+      newEndsAtMs = now + 5000;
+    }
+    this.event.stateEndsAt = new Date(newEndsAtMs);
+    this.persist("event.timer.adjusted", { deltaMinutes, stateEndsAt: this.event.stateEndsAt });
     eventBus.publish("event.timer.changed", { stateEndsAt: this.event.stateEndsAt });
-    return true;
+    const remainingSeconds = Math.max(0, Math.floor((newEndsAtMs - now) / 1000));
+    return { success: true, stateEndsAt: this.event.stateEndsAt, remainingSeconds };
+  }
+
+  setRemainingTime(minutes: number): { success: boolean; stateEndsAt: Date | null; remainingSeconds: number } {
+    const now = Date.now();
+    const clampedMinutes = Math.max(0.1, minutes);
+    const newEndsAtMs = now + Math.round(clampedMinutes * 60 * 1000);
+    this.event.stateEndsAt = new Date(newEndsAtMs);
+    this.persist("event.timer.set", { minutes: clampedMinutes, stateEndsAt: this.event.stateEndsAt });
+    eventBus.publish("event.timer.changed", { stateEndsAt: this.event.stateEndsAt });
+    const remainingSeconds = Math.max(0, Math.floor((newEndsAtMs - now) / 1000));
+    return { success: true, stateEndsAt: this.event.stateEndsAt, remainingSeconds };
   }
 
   // Team Management
@@ -540,6 +562,9 @@ export class EventStore {
       const overrides = t.scoreOverrides.reduce((sum, o) => sum + o.delta, 0);
 
       const totalScore = m1Score + m2Score + judgeBonus + overrides;
+      const m1SubmittedAt = t.m1Submission?.submittedAt ? new Date(t.m1Submission.submittedAt) : null;
+      const m2SubmittedAt = t.m2Submission?.submittedAt ? new Date(t.m2Submission.submittedAt) : null;
+      const latestSubmittedAt = m2SubmittedAt || m1SubmittedAt || null;
 
       const base: any = {
         id: t.id,
@@ -551,7 +576,9 @@ export class EventStore {
         judgeBonus,
         hintPenaltyTotal,
         totalScore,
-        m2SubmittedAt: t.m2Submission?.submittedAt || null,
+        m1SubmittedAt,
+        m2SubmittedAt,
+        latestSubmittedAt,
         hasSubmittedM1: !!t.m1Submission,
         hasSubmittedM2: !!t.m2Submission,
       };
@@ -565,20 +592,56 @@ export class EventStore {
     });
 
     list.sort((a, b) => {
+      // 1. Total score (higher score ranks first)
       if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
-      if (b.m2Score !== a.m2Score) return b.m2Score - a.m2Score;
-      if (a.hintPenaltyTotal !== b.hintPenaltyTotal) return a.hintPenaltyTotal - b.hintPenaltyTotal;
+
+      // 2. TIE BREAKER: First / earlier submitted ones get higher rank!
+      // In M2: team that submitted earlier wins the tie-break
       if (a.m2SubmittedAt && b.m2SubmittedAt) {
-        return new Date(a.m2SubmittedAt).getTime() - new Date(b.m2SubmittedAt).getTime();
+        const diff = a.m2SubmittedAt.getTime() - b.m2SubmittedAt.getTime();
+        if (diff !== 0) return diff;
       }
+      if (a.m2SubmittedAt && !b.m2SubmittedAt) return -1;
+      if (!a.m2SubmittedAt && b.m2SubmittedAt) return 1;
+
+      // In M1 (or if M2 times identical): team that submitted M1 earlier wins
+      if (a.m1SubmittedAt && b.m1SubmittedAt) {
+        const diff = a.m1SubmittedAt.getTime() - b.m1SubmittedAt.getTime();
+        if (diff !== 0) return diff;
+      }
+      if (a.m1SubmittedAt && !b.m1SubmittedAt) return -1;
+      if (!a.m1SubmittedAt && b.m1SubmittedAt) return 1;
+
+      // 3. Fewer hint penalties
+      if (a.hintPenaltyTotal !== b.hintPenaltyTotal) return a.hintPenaltyTotal - b.hintPenaltyTotal;
+
+      // 4. M2 breakdown score
+      if (b.m2Score !== a.m2Score) return b.m2Score - a.m2Score;
+
       return 0;
     });
 
-    return list.map((item, idx) => ({
-      ...item,
-      rank: idx + 1,
-      isFinalist: idx < (this.event.config.maxFinalists || 3),
-    }));
+    return list.map((item, idx, arr) => {
+      const prev = arr[idx - 1];
+      const next = arr[idx + 1];
+      const isTiedScore = !!(
+        (prev && prev.totalScore === item.totalScore && item.totalScore > 0) ||
+        (next && next.totalScore === item.totalScore && item.totalScore > 0)
+      );
+      const isTieBreakerWinner = !!(
+        next &&
+        next.totalScore === item.totalScore &&
+        item.totalScore > 0
+      );
+
+      return {
+        ...item,
+        rank: idx + 1,
+        isFinalist: idx < (this.event.config.maxFinalists || 3),
+        isTiedScore,
+        isTieBreakerWinner,
+      };
+    });
   }
 
   getFinalists(count = 3): any[] {

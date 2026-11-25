@@ -25,6 +25,10 @@ export async function GET() {
     hasSubmittedM2: t.hasSubmittedM2,
     totalScore: t.totalScore,
     rank: t.rank,
+    m1SubmittedAt: t.m1SubmittedAt,
+    m2SubmittedAt: t.m2SubmittedAt,
+    isTiedScore: t.isTiedScore,
+    isTieBreakerWinner: t.isTieBreakerWinner,
   }));
 
   // Top 5 or finalists depending on configuration
@@ -37,6 +41,10 @@ export async function GET() {
     m1Score: t.m1Score,
     m2Score: t.m2Score,
     judgeBonus: t.judgeBonus,
+    m1SubmittedAt: t.m1SubmittedAt,
+    m2SubmittedAt: t.m2SubmittedAt,
+    isTiedScore: t.isTiedScore,
+    isTieBreakerWinner: t.isTieBreakerWinner,
   }));
 
   const finalists = eventStore.getFinalists(3).map((f) => ({

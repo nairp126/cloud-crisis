@@ -48,12 +48,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, event: eventStore.getEvent() });
     }
 
-    if (action === "extend") {
-      if (typeof additionalMinutes !== "number" || additionalMinutes <= 0) {
-        return NextResponse.json({ error: "Valid additionalMinutes is required" }, { status: 400 });
+    if (action === "extend" || action === "adjust_timer") {
+      const delta = typeof additionalMinutes === "number" ? additionalMinutes : body.deltaMinutes;
+      if (typeof delta !== "number" || isNaN(delta)) {
+        return NextResponse.json({ error: "Valid deltaMinutes or additionalMinutes number is required" }, { status: 400 });
       }
-      const extended = eventStore.extendTimer(additionalMinutes);
-      if (!extended) return NextResponse.json({ error: "Cannot extend timer for current state" }, { status: 400 });
+      const res = eventStore.adjustTimer(delta);
+      if (!res.success) return NextResponse.json({ error: "Cannot adjust timer for current state" }, { status: 400 });
+      return NextResponse.json({ success: true, event: eventStore.getEvent() });
+    }
+
+    if (action === "set_timer") {
+      const minutes = body.minutes;
+      if (typeof minutes !== "number" || isNaN(minutes) || minutes <= 0) {
+        return NextResponse.json({ error: "Valid positive minutes number is required" }, { status: 400 });
+      }
+      const res = eventStore.setRemainingTime(minutes);
       return NextResponse.json({ success: true, event: eventStore.getEvent() });
     }
 

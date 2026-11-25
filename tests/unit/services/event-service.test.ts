@@ -164,4 +164,69 @@ describe("Event Store & Service", () => {
     expect(getGameRouteForState("FINALS")).toBe("/game/finals");
     expect(getGameRouteForState("RESULTS")).toBe("/results");
   });
+
+  it("adjusts timer with positive and negative minutes and sets exact remaining time", () => {
+    eventStore.setEventState("MISSION_1", 10);
+    const initialEndsAt = eventStore.getEvent().stateEndsAt;
+    expect(initialEndsAt).toBeDefined();
+
+    // Decrease timer by 3 minutes
+    const decRes = eventStore.adjustTimer(-3);
+    expect(decRes.success).toBe(true);
+    expect(eventStore.getEvent().stateEndsAt!.getTime()).toBeLessThan(initialEndsAt!.getTime());
+
+    // Increase timer by 5 minutes
+    const incRes = eventStore.adjustTimer(5);
+    expect(incRes.success).toBe(true);
+
+    // Set remaining time directly
+    const setRes = eventStore.setRemainingTime(4);
+    expect(setRes.success).toBe(true);
+    expect(setRes.remainingSeconds).toBeGreaterThanOrEqual(235);
+    expect(setRes.remainingSeconds).toBeLessThanOrEqual(245);
+  });
+
+  it("breaks ties in score using earlier submission time", () => {
+    eventStore.resetEvent(true);
+    eventStore.setEventState("LOBBY");
+    eventStore.setEventState("MISSION_1", 15);
+
+    const tEarly = eventStore.createTeam({
+      name: "Early Birds",
+      contactPhone: "+91 9111111111",
+      participants: [{ name: "Alice", sapId: "SAP1", year: "3", batch: "A" }],
+    });
+
+    const tLate = eventStore.createTeam({
+      name: "Late Birds",
+      contactPhone: "+91 9222222222",
+      participants: [{ name: "Bob", sapId: "SAP2", year: "3", batch: "A" }],
+    });
+
+    // Both submit identical mock graph to get identical scores
+    const mockGraph = {
+      nodes: [{ id: "c1", type: "ec2", data: { serviceId: "ec2", label: "EC2 App Server" } }],
+      edges: [],
+    };
+
+    // Alice submits first
+    eventStore.submitM1(tEarly.team.id, mockGraph);
+
+    // Bob submits later
+    eventStore.submitM1(tLate.team.id, mockGraph);
+
+    // Artificially space their submission timestamps by 5 seconds
+    const earlyRec = eventStore.getTeamById(tEarly.team.id)!;
+    const lateRec = eventStore.getTeamById(tLate.team.id)!;
+    earlyRec.m1Submission!.submittedAt = new Date("2026-11-25T10:00:00Z");
+    lateRec.m1Submission!.submittedAt = new Date("2026-11-25T10:00:05Z");
+
+    const lb = eventStore.getLeaderboard(false);
+    expect(lb[0].totalScore).toBe(lb[1].totalScore);
+    expect(lb[0].id).toBe(tEarly.team.id);
+    expect(lb[0].rank).toBe(1);
+    expect(lb[0].isTieBreakerWinner).toBe(true);
+    expect(lb[1].id).toBe(tLate.team.id);
+    expect(lb[1].rank).toBe(2);
+  });
 });

@@ -54,6 +54,8 @@ interface DisplaySnapshot {
     m1Score: number;
     m2Score: number;
     judgeBonus: number;
+    isTieBreakerWinner?: boolean;
+    isTiedScore?: boolean;
   }>;
   finalists: Array<{
     rank: number;
@@ -553,8 +555,15 @@ export default function DisplayPage() {
                       {t.rank}
                     </span>
                     <div>
-                      <span className="text-lg font-extrabold text-white">{t.name}</span>
-                      <span className="text-xs font-mono text-gray-400 ml-2 font-semibold">({t.code})</span>
+                      <div className="flex items-center space-x-2">
+                        <span className="text-lg font-extrabold text-white">{t.name}</span>
+                        <span className="text-xs font-mono text-gray-400 font-semibold">({t.code})</span>
+                        {t.isTieBreakerWinner && (
+                          <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-mono border border-amber-500/30">
+                            ⚡ Earlier Submission
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
 

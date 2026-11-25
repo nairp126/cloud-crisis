@@ -43,6 +43,9 @@ export default function AdminPage() {
   // Bulk registration state
   const [showBulkModal, setShowBulkModal] = useState(false);
 
+  // Quick timer adjustment state
+  const [customMinutes, setCustomMinutes] = useState("");
+
   const fetchAdminData = async () => {
     try {
       const stateRes = await authFetch("/api/admin/state");
@@ -405,35 +408,95 @@ export default function AdminPage() {
             </div>
 
             {/* Quick Timer Controls */}
-            <div className="flex items-center space-x-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               {event?.state === "PAUSED" ? (
                 <button
                   onClick={() => handleStateAction("resume")}
-                  className="px-3 py-1.5 bg-emerald-500 text-black text-xs font-bold rounded flex items-center space-x-1"
+                  className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold rounded flex items-center space-x-1"
                 >
-                  <Play className="w-3.5 h-3.5" /> <span>Resume Event</span>
+                  <Play className="w-3.5 h-3.5" /> <span>Resume</span>
                 </button>
               ) : (
                 <button
                   onClick={() => handleStateAction("pause")}
-                  className="px-3 py-1.5 bg-amber-500 text-black text-xs font-bold rounded flex items-center space-x-1"
+                  className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold rounded flex items-center space-x-1"
                 >
-                  <Pause className="w-3.5 h-3.5" /> <span>Pause Event</span>
+                  <Pause className="w-3.5 h-3.5" /> <span>Pause</span>
                 </button>
               )}
 
+              {/* Decrease Buttons */}
               <button
-                onClick={() => handleStateAction("extend", { additionalMinutes: 2 })}
-                className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-mono rounded flex items-center space-x-1"
+                onClick={() => handleStateAction("adjust_timer", { deltaMinutes: -5 })}
+                title="Decrease time by 5 minutes"
+                className="px-2.5 py-1.5 bg-rose-950/40 hover:bg-rose-900/60 border border-rose-800/60 text-rose-300 text-xs font-mono rounded"
               >
-                <Clock className="w-3.5 h-3.5" /> <span>+2 Mins</span>
+                -5m
               </button>
               <button
-                onClick={() => handleStateAction("extend", { additionalMinutes: 5 })}
-                className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-mono rounded flex items-center space-x-1"
+                onClick={() => handleStateAction("adjust_timer", { deltaMinutes: -2 })}
+                title="Decrease time by 2 minutes"
+                className="px-2.5 py-1.5 bg-rose-950/40 hover:bg-rose-900/60 border border-rose-800/60 text-rose-300 text-xs font-mono rounded"
               >
-                <Clock className="w-3.5 h-3.5" /> <span>+5 Mins</span>
+                -2m
               </button>
+              <button
+                onClick={() => handleStateAction("adjust_timer", { deltaMinutes: -1 })}
+                title="Decrease time by 1 minute"
+                className="px-2.5 py-1.5 bg-rose-950/40 hover:bg-rose-900/60 border border-rose-800/60 text-rose-300 text-xs font-mono rounded"
+              >
+                -1m
+              </button>
+
+              {/* Increase Buttons */}
+              <button
+                onClick={() => handleStateAction("adjust_timer", { deltaMinutes: 1 })}
+                title="Increase time by 1 minute"
+                className="px-2.5 py-1.5 bg-emerald-950/40 hover:bg-emerald-900/60 border border-emerald-800/60 text-emerald-300 text-xs font-mono rounded"
+              >
+                +1m
+              </button>
+              <button
+                onClick={() => handleStateAction("adjust_timer", { deltaMinutes: 2 })}
+                title="Increase time by 2 minutes"
+                className="px-2.5 py-1.5 bg-emerald-950/40 hover:bg-emerald-900/60 border border-emerald-800/60 text-emerald-300 text-xs font-mono rounded"
+              >
+                +2m
+              </button>
+              <button
+                onClick={() => handleStateAction("adjust_timer", { deltaMinutes: 5 })}
+                title="Increase time by 5 minutes"
+                className="px-2.5 py-1.5 bg-emerald-950/40 hover:bg-emerald-900/60 border border-emerald-800/60 text-emerald-300 text-xs font-mono rounded"
+              >
+                +5m
+              </button>
+
+              {/* Set Remaining Time */}
+              <div className="flex items-center space-x-1 border border-gray-800 bg-gray-900/90 rounded px-1.5 py-1">
+                <input
+                  type="number"
+                  min="0.5"
+                  max="60"
+                  step="0.5"
+                  placeholder="mins"
+                  value={customMinutes}
+                  onChange={(e) => setCustomMinutes(e.target.value)}
+                  className="w-14 bg-gray-950 border border-gray-700 rounded px-1.5 py-0.5 text-xs text-white font-mono focus:outline-none focus:border-emerald-500"
+                />
+                <button
+                  onClick={() => {
+                    const val = parseFloat(customMinutes);
+                    if (val > 0) {
+                      handleStateAction("set_timer", { minutes: val });
+                      setCustomMinutes("");
+                    }
+                  }}
+                  disabled={!customMinutes || parseFloat(customMinutes) <= 0}
+                  className="px-2 py-0.5 bg-sky-600 hover:bg-sky-500 disabled:opacity-40 text-white text-[11px] font-mono rounded"
+                >
+                  Set
+                </button>
+              </div>
             </div>
           </div>
 
@@ -543,6 +606,7 @@ export default function AdminPage() {
                   <th className="py-2.5 px-3">Members</th>
                   <th className="py-2.5 px-3">M1</th>
                   <th className="py-2.5 px-3">M2</th>
+                  <th className="py-2.5 px-3">Submitted / Speed</th>
                   <th className="py-2.5 px-3">Bonus</th>
                   <th className="py-2.5 px-3">Total</th>
                   <th className="py-2.5 px-3">Actions</th>
@@ -560,6 +624,31 @@ export default function AdminPage() {
                     </td>
                     <td className="py-2.5 px-3 text-emerald-400">{team.m1Score}</td>
                     <td className="py-2.5 px-3 text-rose-400">{team.m2Score}</td>
+                    <td className="py-2.5 px-3">
+                      <div className="flex flex-col space-y-0.5">
+                        {team.m2SubmittedAt ? (
+                          <span className="text-violet-400 text-[11px]">
+                            M2: {new Date(team.m2SubmittedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+                          </span>
+                        ) : team.m1SubmittedAt ? (
+                          <span className="text-sky-400 text-[11px]">
+                            M1: {new Date(team.m1SubmittedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+                          </span>
+                        ) : (
+                          <span className="text-gray-600 text-[11px]">-</span>
+                        )}
+                        {team.isTieBreakerWinner && (
+                          <span className="inline-block px-1.5 py-0.2 text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded w-fit">
+                            ⚡ Won Tie-break (Earlier)
+                          </span>
+                        )}
+                        {team.isTiedScore && !team.isTieBreakerWinner && (
+                          <span className="inline-block text-[9px] text-gray-500">
+                            Tied (Submitted later)
+                          </span>
+                        )}
+                      </div>
+                    </td>
                     <td className="py-2.5 px-3 text-amber-400">+{team.judgeBonus}</td>
                     <td className="py-2.5 px-3 font-bold text-white">{team.totalScore}</td>
                     <td className="py-2.5 px-3">
