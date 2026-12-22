@@ -5,7 +5,8 @@ FROM node:20-alpine AS deps
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+# postinstall runs `next build`, which needs the source; the builder stage builds.
+RUN npm ci --ignore-scripts
 
 # Stage 2: Builder
 FROM node:20-alpine AS builder
@@ -29,7 +30,6 @@ RUN adduser --system --uid 1001 nextjs
 # Create persistent data volume directory
 RUN mkdir -p /app/data && chown -R nextjs:nodejs /app/data
 
-COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/package.json ./package.json

@@ -1,21 +1,32 @@
 import { cookies } from "next/headers";
 import crypto from "crypto";
 
-const ADMIN_SECRET = process.env.ADMIN_SECRET || "cloud-crisis-admin-secret-2026";
-const JUDGE_SECRET = process.env.JUDGE_SECRET || "cloud-crisis-judge-secret-2026";
+// Built-in fallbacks are for local development only. In production a role stays
+// locked until its secret is set, because these values are public.
+function secretFor(role: "admin" | "judge"): string | null {
+  const name = role === "admin" ? "ADMIN_SECRET" : "JUDGE_SECRET";
+  const value = process.env[name];
+  if (value) return value;
+  if (process.env.NODE_ENV === "production") {
+    console.error(`[auth] ${name} is not set; ${role} sign-in is disabled.`);
+    return null;
+  }
+  return `cloud-crisis-${role}-secret-2026`;
+}
 
 export type Role = "admin" | "judge" | null;
 
 export function verifyAdminPassword(password: string): boolean {
-  return password === ADMIN_SECRET;
+  return password === secretFor("admin");
 }
 
 export function verifyJudgePassword(password: string): boolean {
-  return password === JUDGE_SECRET;
+  return password === secretFor("judge");
 }
 
 export function createRoleToken(role: "admin" | "judge"): string {
-  const secret = role === "admin" ? ADMIN_SECRET : JUDGE_SECRET;
+  const secret = secretFor(role);
+  if (!secret) throw new Error(`No secret configured for ${role}`);
   const timestamp = Date.now().toString();
   const signature = crypto.createHmac("sha256", secret).update(`${role}:${timestamp}`).digest("hex");
   return `${role}:${timestamp}:${signature}`;
@@ -29,7 +40,8 @@ export function verifyRoleToken(token: string): Role {
 
   if (role !== "admin" && role !== "judge") return null;
 
-  const secret = role === "admin" ? ADMIN_SECRET : JUDGE_SECRET;
+  const secret = secretFor(role);
+  if (!secret) return null;
   const expectedSignature = crypto.createHmac("sha256", secret).update(`${role}:${timestamp}`).digest("hex");
 
   const sigBuf = Buffer.from(signature, "utf-8");

@@ -3,3 +3,6 @@ node_modules
 .git
 .env.local
 data/*.tmp
+data
+.env*
+01- Creative Assets _ Fonts, Icons, Etc
