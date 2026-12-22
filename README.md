@@ -2,7 +2,7 @@
 
 A team challenge where students design a cloud architecture, then keep it standing when traffic goes viral.
 
-Cloud Crisis is a web app for running a live event in student technical communities. It was built for an AWS Student Builder Group Launch Day. It is an independent project and is **not** an official AWS product, GameDay, Jam, certification or Well-Architected Review.
+Cloud Crisis is a web app for running a live event in student technical communities. It was built for the Launch Day of the AWS Student Builder Group at UPES Dehradun. It is an independent project and is **not** an official AWS product, GameDay, Jam, certification or Well-Architected Review.
 
 ## How a round works
 

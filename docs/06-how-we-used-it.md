@@ -1,6 +1,6 @@
 # How we used Cloud Crisis
 
-Cloud Crisis was run at an AWS Student Builder Group event.
+Cloud Crisis was run by the AWS Student Builder Group at UPES Dehradun on 25 November 2026.
 
 | | |
 |---|---|
