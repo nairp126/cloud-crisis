@@ -1,0 +1,52 @@
+# Running Cloud Crisis at an event
+
+## Before the day
+
+- [ ] Deploy and check it works ([Deployment](04-deployment.md))
+- [ ] Set new admin and judge passwords
+- [ ] Change the scenario and hints ([Customization](07-customization.md)). This repository is public, so participants can read the defaults
+- [ ] Rehearse with the simulation, then reset and clear teams
+- [ ] Tell participants what you collect (names, student IDs, phone number) and when you will delete it
+
+## On the day
+
+| Step | Organizer | Teams |
+|---|---|---|
+| 1. Register | Open `/admin`. Let teams self-register, or bulk register them | Create a team, or join with a code |
+| 2. Brief | Move to Lobby and show `/display` | Wait in the lobby |
+| 3. Build | Move to Mission 1 | Design and submit |
+| 4. Lock | Move to Mission 1 locked | Late teams submit |
+| 5. Incident | Move to Incident | Read the evidence |
+| 6. Break | Move to Mission 2 | Spend tokens, explain, submit |
+| 7. Lock | Move to Mission 2 locked | Wait |
+| 8. Finals | Move to Finals. Judges use `/judge` | Present if you choose |
+| 9. Results | Move to Results | See the leaderboard |
+| 10. Debrief | Discuss strong and weak designs | Ask questions |
+
+Phases do not advance on their own.
+
+## Bulk registration
+
+Upload or paste CSV (export Excel files to CSV first):
+
+```text
+Team Name,Contact Phone,Member 1 Name,Member 1 SAP,Member 1 Year,Member 1 Batch,...
+```
+
+Rows with the same team name are grouped together. You can also generate empty teams and hand out the codes.
+
+## If something goes wrong
+
+| Problem | Action |
+|---|---|
+| Need more or less time | Adjust the timer in the admin console |
+| Need to stop | Pause, then resume |
+| Laptop closed or replaced | Rejoin with the team code |
+| Server restarted | State reloads from disk. Check the current phase |
+| Wrong score | Use a score override and record the reason |
+
+## Afterwards
+
+1. Export the CSV and a backup.
+2. Store them privately: they contain personal details.
+3. Terminate the deployment.
