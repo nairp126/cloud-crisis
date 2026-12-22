@@ -14,7 +14,14 @@ Cloud Crisis is a web app for running a live event in student technical communit
 Scoring is deterministic: fixed rules, no AI judging. No AWS account is needed to play.
 
 ![Build mission](screenshots/build.png)
-![Projector leaderboard](screenshots/display.png)
+
+| Incident | Break |
+|---|---|
+| ![Incident evidence](screenshots/incident.png) | ![Spending tokens](screenshots/break.png) |
+
+| Projector leaderboard | Admin console |
+|---|---|
+| ![Projector leaderboard](screenshots/display.png) | ![Admin console](screenshots/admin.png) |
 
 ## Features
 

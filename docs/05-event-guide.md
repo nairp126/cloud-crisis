@@ -5,7 +5,7 @@
 - [ ] Deploy and check it works ([Deployment](04-deployment.md))
 - [ ] Set new admin and judge passwords
 - [ ] Change the scenario and hints ([Customization](07-customization.md)). This repository is public, so participants can read the defaults
-- [ ] Rehearse with the simulation, then reset and clear teams
+- [ ] Rehearse all the phases with test teams, then reset and clear teams
 - [ ] Tell participants what you collect (names, student IDs, phone number) and when you will delete it
 
 ## On the day

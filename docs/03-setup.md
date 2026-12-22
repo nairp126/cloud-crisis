@@ -38,6 +38,7 @@ To create the database tables, run `npm run db:push` with `DATABASE_URL` set.
 ## Trying it alone
 
 1. Open `/admin` and sign in.
-2. Press **+ 100-Team Simulation** to fill the event with made-up teams.
-3. Open `/display` to see the leaderboard.
-4. Press **Reset Event** and clear teams before real use.
+2. Press **+ 100-Team Simulation** to add made-up teams. Pressed during registration, it creates teams without scores, because submissions are only accepted during their mission.
+3. In a second browser profile, create a team, then move through the phases in the admin console and play it.
+4. Open `/display` to see the leaderboard.
+5. Press **Reset Event** and clear teams before real use.
