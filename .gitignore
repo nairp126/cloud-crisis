@@ -42,3 +42,6 @@ data/*.tmp
 
 
 
+
+# AWS brand assets are not redistributable
+01- Creative Assets*/
