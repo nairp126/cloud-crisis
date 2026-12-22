@@ -54,6 +54,7 @@ Open `http://localhost:3000`. The admin console is at `/admin` and the projector
 | [Setup](docs/03-setup.md) | Local development and configuration |
 | [Deployment](docs/04-deployment.md) | AWS Elastic Beanstalk, Docker and tear-down |
 | [Event guide](docs/05-event-guide.md) | Running it on the day |
+| [How we used it](docs/06-how-we-used-it.md) | Our event and what we learned |
 | [Customization](docs/07-customization.md) | Scenarios, timings and scoring |
 
 The original planning documents are in [cloud_crisis_md/](cloud_crisis_md/). They describe intent, and the code may differ.
