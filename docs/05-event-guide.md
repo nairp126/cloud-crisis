@@ -2,7 +2,7 @@
 
 ## Before the day
 
-- [ ] Ask participants to bring laptops. On phones, the submit button can be hidden
+- [ ] Ask participants to bring laptops. Phones work for submitting, but connecting services is much easier on a larger screen
 - [ ] Deploy and check it works ([Deployment](04-deployment.md))
 - [ ] Set new admin and judge passwords
 - [ ] Change the scenario and hints ([Customization](07-customization.md)). This repository is public, so participants can read the defaults

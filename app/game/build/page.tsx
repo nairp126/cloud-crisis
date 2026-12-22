@@ -350,7 +350,7 @@ export default function BuildPage() {
     : null;
 
   return (
-    <div className="h-screen flex flex-col bg-[#0B0F17] overflow-hidden">
+    <div className="h-[100dvh] flex flex-col bg-[#0B0F17] overflow-hidden">
       <Header
         teamName={team?.name}
         teamCode={team?.code}
@@ -358,9 +358,10 @@ export default function BuildPage() {
         remainingSeconds={event?.remainingSeconds || 0}
       />
 
-      <div className="flex-1 flex overflow-hidden">
+      {/* Phones: canvas, palette and goals stack and scroll. md and up: three columns. */}
+      <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden pb-16 md:pb-0">
         {/* Left Service Palette (~22%) */}
-        <aside className="w-64 bg-[#0F141D] border-r border-gray-800 flex flex-col z-10 flex-shrink-0">
+        <aside className="order-2 md:order-none w-full md:w-64 h-72 md:h-auto bg-[#0F141D] border-t md:border-t-0 md:border-r border-gray-800 flex flex-col z-10 flex-shrink-0">
           <div className="p-3 border-b border-gray-800 flex items-center justify-between">
             <div>
               <h2 className="text-xs font-bold uppercase tracking-wider text-gray-200">
@@ -468,7 +469,7 @@ export default function BuildPage() {
         </aside>
 
         {/* Center Canvas (~58%) */}
-        <main className="flex-1 relative h-full bg-[#0B0F17] flex flex-col">
+        <main className="order-1 md:order-none flex-none md:flex-1 md:min-w-0 relative h-[55dvh] md:h-full bg-[#0B0F17] flex flex-col">
           {/* Mission 1 Goal & Guidance Banner */}
           <div className="bg-[#0F141D]/90 border-b border-gray-800 px-4 py-2 flex items-center justify-between text-xs z-10">
             <div className="flex items-center space-x-2">
@@ -535,7 +536,7 @@ export default function BuildPage() {
         </main>
 
         {/* Right Requirements & Hints Panel (~20%) */}
-        <aside className="w-72 bg-[#0F141D] border-l border-gray-800 flex flex-col z-10 flex-shrink-0">
+        <aside className="order-3 md:order-none w-full md:w-72 bg-[#0F141D] border-t md:border-t-0 md:border-l border-gray-800 flex flex-col z-10 flex-shrink-0">
           <div className="p-3 border-b border-gray-800 flex items-center justify-between">
             <h2 className="text-xs font-bold uppercase tracking-wider text-gray-300">
               Architecture Goals
@@ -663,8 +664,8 @@ export default function BuildPage() {
             </div>
           </div>
 
-          {/* Submit Button */}
-          <div className="p-3 border-t border-gray-800 bg-[#0B0F17]/80">
+          {/* Submit Button: pinned to the bottom of the screen on phones */}
+          <div className="fixed inset-x-0 bottom-0 z-20 md:static p-3 border-t border-gray-800 bg-[#0B0F17] md:bg-[#0B0F17]/80">
             <button
               onClick={() => setShowSubmitModal(true)}
               className="w-full py-2.5 px-4 rounded-md bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs uppercase tracking-wider flex items-center justify-center space-x-2 transition"
