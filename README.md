@@ -90,8 +90,6 @@ Open `http://localhost:3000`. The admin console is at `/admin` and the projector
 | [Build and deployment challenges](docs/10-build-and-deployment-challenges.md) | What went wrong while building, deploying and running it |
 | [Event toolkit](event-toolkit/) | Material for organizers |
 
-The original planning documents are in [cloud_crisis_md/](cloud_crisis_md/). They describe intent, and the code may differ.
-
 Before running a real event, read [SECURITY.md](SECURITY.md).
 
 ## Contributing
