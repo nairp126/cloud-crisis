@@ -35,7 +35,7 @@ Scoring is deterministic: fixed rules, no AI judging. No AWS account is needed t
 
 ## Real-world use
 
-**AWS Student Builder Group Kickoff 2026, UPES Dehradun, 25 November 2026:** 42 registered teams, 12 services, 2 missions, hosted on AWS Elastic Beanstalk. Read [what happened and what we learned](docs/06-how-we-used-it.md).
+**AWS Student Builder Group Kickoff 2026, UPES Dehradun, 25 November 2026:** 47 participants in 42 teams (some solo, some in groups), 12 services, 2 missions, hosted on AWS Elastic Beanstalk. Read [what happened and what we learned](docs/06-how-we-used-it.md).
 
 ## Technology
 

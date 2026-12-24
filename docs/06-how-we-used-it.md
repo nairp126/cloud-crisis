@@ -8,7 +8,8 @@ Introduce beginners to core cloud services, then have them apply those ideas str
 
 | | |
 |---|---|
-| Teams | 42 registered |
+| Participants | 47 |
+| Teams | 42, some solo and some in groups |
 | Services and missions | 12 services, 2 missions |
 | Duration | 2 hours |
 | Hosting | AWS Elastic Beanstalk |

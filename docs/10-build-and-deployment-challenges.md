@@ -133,7 +133,7 @@ A full audit uncovered several latent crashes and auth gaps:
 - **Fix:** Added `-5m`, `-2m`, `-1m`, `+1m`, `+2m`, `+5m`, and direct **`Set`** timer controls (`adjustTimer` / `setRemainingTime` with 5-second grace clamping), and updated `getLeaderboard()` so tied scores prioritize earlier `m2SubmittedAt` / `m1SubmittedAt` timestamps with `⚡ Earlier Submission` badges.
 
 ### 5.4 Mobile Viewport Hid the Build Submit Button (Live Event Bug)
-- **Context:** Used live at **AWS Student Builder Group Kickoff 2026** (UPES Dehradun, Nov 25, 2026) with ~47 participants competing as solo teams (42 registered teams).
+- **Context:** Used live at **AWS Student Builder Group Kickoff 2026** (UPES Dehradun, Nov 25, 2026) with 47 participants in 42 teams, some solo and some in groups.
 - **What went wrong:** On mobile phone screens, the three-column `/game/build` layout pushed the **Submit** button off-screen / out of view.
 - **Fix (`fa402d2`, Dec 23):** Updated `app/game/build/page.tsx` so panels stack vertically on small screens (`flex-col md:flex-row`) with the Submit bar pinned to the bottom (`fixed inset-x-0 bottom-0 md:static`), and updated `docs/05-event-guide.md` and `docs/06-how-we-used-it.md`.
 
