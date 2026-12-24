@@ -85,7 +85,7 @@ A full audit uncovered several latent crashes and auth gaps:
 ## 4. AWS Elastic Beanstalk Deployment Battles (Nov 24, 2026)
 
 ### 4.1 Initial Environment Creation Failure
-- **Symptom:** `Create environment operation is complete, but with errors` -> `[Instance: i-0ac6998201ef2ab86] Command failed on instance. Return code: 1 Output: Engine execution has encountered an error.`
+- **Symptom:** `Create environment operation is complete, but with errors` -> `[Instance: <instance-id>] Command failed on instance. Return code: 1 Output: Engine execution has encountered an error.`
 - **Cause:** Missing root `server.js` entrypoint / `Procfile` fallback when initializing the Node.js platform environment.
 - **Fix:** Added `server.js` (`node server.js` in `Procfile`). Confirmed Node.js 22 LTS compatibility with Next.js 14.
 
@@ -148,7 +148,7 @@ A full audit uncovered several latent crashes and auth gaps:
   2. The `runner` stage executed `COPY --from=builder /app/public ./public`, which failed because the repository has no `public/` directory. Removed that copy instruction and excluded `data/`, `.env*`, and raw creative assets in `.dockerignore`.
 
 ### 6.2 S3 Bucket Deletion Blocked by Elastic Beanstalk Policy (Nov 30)
-- **Symptom:** After terminating `Cloud-Crisis-env`, deleting versions `v1.0.0`–`v1.0.11`, deleting the `Cloud-Crisis` application, and purging all objects from S3, `aws s3 rb s3://elasticbeanstalk-ap-south-1-120569617989 --force` failed with:
+- **Symptom:** After terminating `Cloud-Crisis-env`, deleting versions `v1.0.0`–`v1.0.11`, deleting the `Cloud-Crisis` application, and purging all objects from S3, `aws s3 rb s3://elasticbeanstalk-ap-south-1-<account-id> --force` failed with:
   `AccessDenied when calling the DeleteBucket operation ... with an explicit deny in a resource-based policy`.
 - **Cause:** AWS attaches a protective resource-based `Deny s3:DeleteBucket` policy to auto-created Elastic Beanstalk S3 buckets.
 - **Outcome:** All EC2 compute, Elastic Beanstalk resources, and S3 objects were removed; only the empty S3 bucket remained under AWS's default bucket-protection policy.

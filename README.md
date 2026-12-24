@@ -87,6 +87,7 @@ Open `http://localhost:3000`. The admin console is at `/admin` and the projector
 | [Customization](docs/07-customization.md) | Scenarios, timings and scoring |
 | [The 12 services](docs/08-aws-services.md) | What each service is for |
 | [Troubleshooting](docs/09-troubleshooting.md) | Common problems |
+| [Build and deployment challenges](docs/10-build-and-deployment-challenges.md) | What went wrong while building, deploying and running it |
 | [Event toolkit](event-toolkit/) | Material for organizers |
 
 The original planning documents are in [cloud_crisis_md/](cloud_crisis_md/). They describe intent, and the code may differ.
