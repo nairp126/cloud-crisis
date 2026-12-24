@@ -8,7 +8,7 @@ Press the phases in order. Nothing advances on its own.
 
 **Registration → Lobby → M1: BUILD → M1: Deploy → Incident → M2: BREAK → M2: Scoring → Results**
 
-Judges work during **M2: Scoring**, at `/judge` with `JUDGE_SECRET`.
+Judges work during **M2: Scoring**, at `/judge` with `JUDGE_SECRET`. Mission 2 submissions are still accepted then, and can change the top three, so wait for late teams before judging starts.
 
 ## Timer
 

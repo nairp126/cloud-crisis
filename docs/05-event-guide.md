@@ -19,11 +19,13 @@
 | 4. Lock | Move to Mission 1 locked | Late teams submit |
 | 5. Incident | Move to Incident | Read the evidence |
 | 6. Break | Move to Mission 2 | Spend tokens, explain, submit |
-| 7. Judge | Press **M2: Scoring**. Judges use `/judge` | Present if you choose |
+| 7. Judge | Press **M2: Scoring**, wait for late submissions, then have judges use `/judge` | Submit if late, then present if you choose |
 | 8. Results | Move to Results | See the leaderboard |
 | 9. Debrief | Discuss strong and weak designs | Ask questions |
 
 Phases do not advance on their own.
+
+Mission 2 submissions stay open during **M2: Scoring**, even after its timer ends, until you move to Results. A late submission can change the top three, so start judging only once the submissions are in.
 
 More material, including a participant guide and presenter script, is in the [event toolkit](../event-toolkit/).
 

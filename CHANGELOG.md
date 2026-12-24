@@ -11,7 +11,7 @@
 
 ### Used at the UPES kickoff, 25 November 2026
 
-- CSV and Excel bulk registration, including solo participants
+- CSV bulk registration, including solo participants
 - Projector display with phase progress, submission bar and team activity
 - Controls to shorten mission timers, and an earlier-submission tie-break
 

@@ -13,7 +13,7 @@ A starting plan, not a record of the launch event's minute-by-minute schedule.
 | 60 to 76 | Build (13) and lock (3) |
 | 76 to 78 | Incident |
 | 78 to 92 | Break (10) and scoring (4) |
-| 92 to 97 | Finalists explain, judges score |
+| 92 to 97 | Once late submissions are in: finalists explain, judges score |
 | 97 to 102 | Results |
 | 102 to 110 | Closing quiz |
 | 110 to 120 | Debrief, feedback, next steps |

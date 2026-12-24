@@ -22,8 +22,6 @@ npm run dev   # http://localhost:3000
 
 In development, unset secrets fall back to `cloud-crisis-admin-secret-2026` and `cloud-crisis-judge-secret-2026`. In production there is no fallback.
 
-If you use `.env.example` unchanged, remove the placeholder `DATABASE_URL` or leave it as is: the placeholder is ignored.
-
 To create the database tables, run `npm run db:push` with `DATABASE_URL` set.
 
 ## Commands
