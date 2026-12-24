@@ -19,12 +19,13 @@
 | 4. Lock | Move to Mission 1 locked | Late teams submit |
 | 5. Incident | Move to Incident | Read the evidence |
 | 6. Break | Move to Mission 2 | Spend tokens, explain, submit |
-| 7. Lock | Move to Mission 2 locked | Wait |
-| 8. Finals | Move to Finals. Judges use `/judge` | Present if you choose |
-| 9. Results | Move to Results | See the leaderboard |
-| 10. Debrief | Discuss strong and weak designs | Ask questions |
+| 7. Judge | Press **M2: Scoring**. Judges use `/judge` | Present if you choose |
+| 8. Results | Move to Results | See the leaderboard |
+| 9. Debrief | Discuss strong and weak designs | Ask questions |
 
 Phases do not advance on their own.
+
+More material, including a participant guide and presenter script, is in the [event toolkit](../event-toolkit/).
 
 ## Bulk registration
 

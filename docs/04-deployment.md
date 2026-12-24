@@ -46,6 +46,22 @@ Then check the AWS console for leftovers: EC2 instances, Elastic IPs and the Ela
 
 You pay for the EC2 instance, its storage and its public IP for as long as the environment exists. Check current AWS pricing, set a budget alert, and terminate the environment after the event.
 
+## Logs and monitoring
+
+```bash
+eb health                 # instance health
+eb logs                   # recent server and nginx logs
+eb ssh                    # shell on the instance, if you set up a key pair
+```
+
+`/api/health` is the app's health check. Elastic Beanstalk also shows CPU and request graphs in its console. During an event, keep the admin console and `eb health` open.
+
+## Why a single instance
+
+The live event is held in the server's memory and saved to its own disk. A load balancer with two instances would split teams across two separate events, so this setup uses `--single`. That keeps cost and setup low, and means an instance failure interrupts the event.
+
+See [Troubleshooting](09-troubleshooting.md) if something fails.
+
 ## Docker
 
 ```bash

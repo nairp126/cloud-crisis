@@ -2,6 +2,8 @@
 
 A beginner-friendly cloud architecture challenge that plays like a live game rather than a quiz. Teams use one laptop each.
 
+Cloud Crisis **simulates** architecture decisions. It never creates real AWS resources, and players need no AWS account.
+
 ## Phases
 
 | Phase | Default length | What happens |
@@ -12,11 +14,10 @@ A beginner-friendly cloud architecture challenge that plays like a live game rat
 | Mission 1 locked | 3 min | Break |
 | Incident | 2 min | Each team reads its evidence |
 | Mission 2: Break | 10 min | Spend tokens and explain |
-| Mission 2 locked | 4 min | Break |
-| Finals | 5 min | Judges score the top three |
+| Mission 2 locked (M2: Scoring) | 4 min | Judges score the top three |
 | Results | untimed | Leaderboard |
 
-The admin moves the event from one phase to the next. Timed phases total 37 minutes.
+The admin moves the event from one phase to the next. Timed phases total 32 minutes.
 
 ## Mission 1 (50 points)
 

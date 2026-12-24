@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-label="Cloud Crisis: Build. Break.">
+  <rect width="1200" height="300" fill="#0b0f16"/>
+  <g stroke="#1f2a3a" stroke-width="2" fill="none">
+    <path d="M820 80 L930 150 L1060 90 M930 150 L1010 225 M930 150 L840 220"/>
+  </g>
+  <g fill="#111827" stroke="#34d399" stroke-width="3">
+    <rect x="792" y="58" width="56" height="44" rx="8"/><rect x="1032" y="68" width="56" height="44" rx="8"/><rect x="812" y="198" width="56" height="44" rx="8"/><rect x="982" y="203" width="56" height="44" rx="8"/>
+  </g>
+  <rect x="902" y="128" width="56" height="44" rx="8" fill="#2a1216" stroke="#fb7185" stroke-width="4"/>
+  <text x="80" y="140" font-family="Segoe UI, Arial, sans-serif" font-size="76" font-weight="800" fill="#f9fafb">Cloud Crisis</text>
+  <text x="82" y="200" font-family="Consolas, monospace" font-size="34" letter-spacing="6" fill="#34d399">BUILD. BREAK.</text>
+</svg>
